@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오늘도 지킴</title>
+<meta name="claude:search" content="매일 목표 행동을 했는지 예/아니오로 기록하는 습관 앱입니다. 연속 일수와 보호 아이템, 최근 7일 기록을 보여 줍니다. 둥근 초록 버튼의 휴대폰용 연속 기록 트래커입니다.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오늘도 지킴">
+<meta name="theme-color" content="#2f9e22">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#333b33;--sub:#697369;--line:#e1e7df;--go:#2f9e22;--god:#217516;--fire:#f28a12;--ice:#1686c9;--no:#d64545;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a16;--ink:#edf3ec;--sub:#a3afa3;--line:#313c33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a16;--ink:#edf3ec;--sub:#a3afa3;--line:#313c33;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:16px;text-align:center}
+h1,h2,.n,button{font-family:Jua,system-ui,sans-serif;font-weight:400}
+.top{display:flex;justify-content:space-between;align-items:center}
+.pill{border:2px solid var(--line);border-radius:14px;padding:4px 12px;color:var(--ice)}
+.n{font-size:112px;line-height:1;color:var(--fire);margin-top:20px}
+.n.off{color:var(--sub)}
+h1{font-size:26px;margin:4px 0}
+.week{display:flex;justify-content:space-between;margin:20px 0;border:2px solid var(--line);border-radius:18px;padding:12px}
+.day{font-size:13px;color:var(--sub)}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--line);display:grid;place-items:center;margin-top:4px;color:#fff;font-size:16px}
+.ok .dot{background:var(--go)}.shield .dot{background:var(--ice)}.fail .dot{background:var(--no)}
+h2{font-size:22px;margin:8px 0 14px}
+button{width:100%;border:0;border-radius:16px;padding:14px;font-size:20px;background:var(--go);color:#fff;box-shadow:0 5px 0 var(--god);cursor:pointer;margin-bottom:14px}
+button:active{transform:translateY(5px);box-shadow:none}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.ghost{background:var(--bg);color:var(--no);border:2px solid var(--line);box-shadow:0 5px 0 var(--line)}
+input{width:100%;font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:4px 0 14px;text-align:center}
+details{text-align:left;border-top:2px solid var(--line);padding:12px 0}
+summary{cursor:pointer;color:var(--sub)}
+.msg{color:var(--sub);min-height:24px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><span class="pill" id="date"></span><span class="pill" id="items"></span></div>
+ <div class="n" id="num">0</div>
+ <h1 id="title"></h1>
+ <div class="week" id="week"></div>
+
+ <section id="ask">
+  <h2 id="q"></h2>
+  <button id="yes">예, 했어요</button>
+  <button id="no" class="ghost">아니오</button>
+ </section>
+ <section id="amount" hidden>
+  <h2>얼마나 했나요?</h2>
+  <label><span id="hint"></span><input id="val" type="number" inputmode="decimal" min="0" step="any"></label>
+  <button id="save">기록하기</button>
+ </section>
+ <section id="done" hidden>
+  <h2 id="result"></h2>
+  <button id="undo" class="ghost">오늘 기록 고치기</button>
+ </section>
+ <p class="msg" id="msg" role="status"></p>
+
+ <button id="badge" hidden>알림 허용하고 아이콘에 N일차 표시</button>
+ <details>
+  <summary>목표 바꾸기</summary>
+  <label>목표 행동<input id="gName"></label>
+  <label>목표 수치<input id="gAmt" type="number" min="0.1" step="any"></label>
+  <label>단위<input id="gUnit"></label>
+  <label>목표의 몇 배를 하면 아이템을 받을까요?<input id="gMul" type="number" min="1" step="0.1"></label>
+  <button id="set">목표 저장</button>
+ </details>
+ <details>
+  <summary>체험 도구</summary>
+  <p>날짜를 하루 넘겨 연속 기록을 시험해 보세요. 기록 없이 넘기면 못 지킨 날이 됩니다.</p>
+  <button id="next">다음 날로 넘기기</button>
+  <button id="reset" class="ghost">모두 지우기</button>
+ </details>
+</main>
+<script>
+const KEY='streak-app-v1';
+const fresh=()=>({name:'러닝',amt:3,unit:'km',mul:2,log:{},offset:0});
+let s=fresh();
+try{s={...s,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const $=id=>document.getElementById(id);
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){$('msg').textContent='이 브라우저에는 기록을 저장할 수 없어요.'}};
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5+s.offset};
+const label=k=>new Date(k*864e5);
+
+// 기록 전체를 처음부터 계산: 연속 일수와 아이템 개수
+function calc(){
+ let streak=0,items=0,marks={},t=today();
+ const keys=Object.keys(s.log).map(Number);
+ if(keys.length)for(let k=Math.min(...keys);k<=t;k++){
+  const e=s.log[k];
+  if(e&&e.ok){streak++;if(e.bonus)items++;marks[k]='ok'}
+  else if(e||k<t){
+   if(items>0&&streak>0){items--;marks[k]='shield'}
+   else{streak=0;marks[k]='fail'}
+  }
+ }
+ return{streak,items,marks};
+}
+function render(){
+ const {streak,items,marks}=calc(),t=today(),e=s.log[t],d=label(t);
+ $('date').textContent=(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일';
+ $('items').textContent='🛡️ 보호 아이템 '+items;
+ $('num').textContent=streak;
+ $('num').className='n'+(streak?'':' off');
+ $('title').textContent=streak?'🔥 '+streak+'일차 연속 계획 지킴':'오늘부터 1일차에 도전!';
+ $('week').innerHTML='';
+ for(let k=t-6;k<=t;k++){
+  const el=document.createElement('div'),m=marks[k];
+  el.className='day '+(m||'');
+  el.innerHTML='일월화수목금토'[label(k).getUTCDay()]+'<div class="dot">'+({ok:'✓',shield:'🛡',fail:'✕'}[m]||'')+'</div>';
+  $('week').append(el);
+ }
+ $('q').textContent='오늘 '+s.name+' '+s.amt+s.unit+', 했나요?';
+ $('ask').hidden=!!e;$('amount').hidden=true;$('done').hidden=!e;
+ if(e)$('result').textContent=e.ok?(e.bonus?'초과 달성! 보호 아이템을 받았어요 🛡️':'오늘 계획을 지켰어요 🎉'):marks[t]==='shield'?'보호 아이템으로 연속 기록을 지켰어요':'내일 다시 1일차부터 시작해요';
+ setBadge(streak);
+ $('gName').value=s.name;$('gAmt').value=s.amt;$('gUnit').value=s.unit;$('gMul').value=s.mul;
+}
+function record(entry){s.log[today()]=entry;$('msg').textContent='';keep();render()}
+$('yes').onclick=()=>{
+ $('ask').hidden=true;$('amount').hidden=false;
+ $('val').value=s.amt;
+ $('hint').textContent=+(s.amt*s.mul).toFixed(2)+s.unit+' 이상이면 보호 아이템을 받아요';
+};
+$('save').onclick=()=>{
+ const v=parseFloat($('val').value);
+ if(!(v>=s.amt)){render();$('msg').textContent='목표 '+s.amt+s.unit+'보다 적어요. 못 채웠다면 ‘아니오’를 눌러 주세요.';return}
+ record({ok:true,bonus:v>=s.amt*s.mul-1e-9});
+};
+$('no').onclick=()=>record({ok:false});
+$('undo').onclick=()=>{delete s.log[today()];$('msg').textContent='';keep();render()};
+$('set').onclick=()=>{
+ const a=parseFloat($('gAmt').value),m=parseFloat($('gMul').value),n=$('gName').value.trim();
+ if(!n||!(a>0)||!(m>=1)){$('msg').textContent='행동 이름, 0보다 큰 수치, 1 이상의 배수를 입력해 주세요.';return}
+ Object.assign(s,{name:n,amt:a,mul:m,unit:$('gUnit').value.trim()});
+ $('msg').textContent='목표를 저장했어요.';keep();render();
+};
+$('next').onclick=()=>{s.offset++;$('msg').textContent='하루가 지났어요.';keep();render()};
+let armed=false;
+$('reset').onclick=()=>{
+ if(!armed){armed=true;$('reset').textContent='한 번 더 누르면 지워져요';return}
+ armed=false;$('reset').textContent='모두 지우기';s=fresh();keep();render();
+};
+function setBadge(n){
+ try{if('setAppBadge' in navigator&&Notification.permission==='granted'){n>0?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}
+}
+function badgeButton(){
+ const ok='setAppBadge' in navigator&&'Notification' in window&&Notification.permission==='default'&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+ $('badge').hidden=!ok;
+}
+$('badge').onclick=async()=>{
+ try{await Notification.requestPermission()}catch(e){}
+ badgeButton();render();
+ $('msg').textContent=Notification.permission==='granted'?'이제 앱 아이콘에 N일차가 표시돼요.':'허용하지 않으면 숫자 배지를 쓸 수 없어요. 아이폰 설정에서 바꿀 수 있어요.';
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+badgeButton();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+render();
+</script>
+</body>
+</html>
