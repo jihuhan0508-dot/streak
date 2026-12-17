@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오늘도 지킴</title>
+<meta name="claude:search" content="매일 목표 행동을 했는지 예/아니오로 기록하는 습관 앱입니다. 연속 일수와 보호 아이템, 최근 7일 기록을 보여 줍니다. 둥근 초록 버튼의 휴대폰용 연속 기록 트래커입니다.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오늘도 지킴">
+<meta name="theme-color" content="#2f9e22">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#333b33;--sub:#697369;--line:#e1e7df;--go:#2f9e22;--god:#217516;--fire:#f28a12;--ice:#1686c9;--no:#d64545;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a16;--ink:#edf3ec;--sub:#a3afa3;--line:#313c33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a16;--ink:#edf3ec;--sub:#a3afa3;--line:#313c33;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:16px;text-align:center}
+h1,h2,.n,button{font-family:Jua,system-ui,sans-serif;font-weight:400}
+.top{display:flex;justify-content:space-between;align-items:center}
+.pill{border:2px solid var(--line);border-radius:14px;padding:4px 12px;color:var(--ice)}
+.n{font-size:112px;line-height:1;color:var(--fire);margin-top:12px}
+.n.off{color:var(--sub)}
+h1{font-size:26px;margin:4px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px}
+.week{display:flex;justify-content:space-between;margin:20px 0;border:2px solid var(--line);border-radius:18px;padding:12px}
+.day{font-size:13px;color:var(--sub)}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--line);display:grid;place-items:center;margin-top:4px;color:#fff;font-size:16px}
+.ok .dot{background:var(--go)}.shield .dot{background:var(--ice)}.fail .dot{background:var(--no)}
+h2{font-size:22px;margin:8px 0 14px}
+button{width:100%;border:0;border-radius:16px;padding:14px;font-size:20px;background:var(--go);color:#fff;box-shadow:0 5px 0 var(--god);cursor:pointer;margin-bottom:14px}
+button:active{transform:translateY(5px);box-shadow:none}
+.chip{flex:none;width:auto;margin:0;padding:6px 14px;font-size:16px;background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:0 3px 0 var(--line)}
+.chip[aria-pressed=true]{border-color:var(--go);color:var(--go)}
+.ghost{background:var(--bg);color:var(--no);border:2px solid var(--line);box-shadow:0 5px 0 var(--line)}
+.photo{background:var(--bg);color:var(--ice);border:2px solid var(--line);box-shadow:0 5px 0 var(--line)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+input{width:100%;font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:4px 0 14px;text-align:center}
+details{text-align:left;border-top:2px solid var(--line);padding:12px 0}
+summary{cursor:pointer;color:var(--sub)}
+.msg{color:var(--sub);min-height:24px}
+#thumb{max-width:100%;max-height:260px;border-radius:16px;margin-bottom:14px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#grid figure{margin:0;font-size:12px;color:var(--sub);text-align:center}
+#grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:pointer}
+#big{position:fixed;inset:0;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:16px;z-index:9}
+#big img{max-width:100%;max-height:100%;border-radius:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><span class="pill" id="date"></span><span class="pill" id="items"></span></div>
+ <div class="chips" id="chips"></div>
+ <div class="n" id="num">0</div>
+ <h1 id="title"></h1>
+ <div class="week" id="week"></div>
+
+ <section id="ask">
+  <h2 id="q"></h2>
+  <button id="yes">예, 했어요</button>
+  <button id="no" class="ghost">아니오</button>
+ </section>
+ <section id="amount" hidden>
+  <h2>얼마나 했나요?</h2>
+  <label><span id="hint"></span><input id="val" type="number" inputmode="decimal" min="0" step="any"></label>
+  <button id="pic1" class="photo">📷 사진 붙이기 (선택)</button>
+  <p id="picName"></p>
+  <button id="save">기록하기</button>
+ </section>
+ <section id="done" hidden>
+  <h2 id="result"></h2>
+  <img id="thumb" alt="오늘 기록 사진" hidden>
+  <button id="pic2" class="photo">📷 사진 남기기</button>
+  <button id="undo" class="ghost">오늘 기록 고치기</button>
+ </section>
+ <input id="file" type="file" accept="image/*" hidden>
+ <p class="msg" id="msg" role="status"></p>
+
+ <details id="galD"><summary>사진 기록</summary><div id="grid"></div></details>
+ <button id="badge" hidden>알림 허용하고 아이콘에 N일차 표시</button>
+ <details id="setD">
+  <summary>계획 설정</summary>
+  <label>계획 이름<input id="gName"></label>
+  <label>목표 수치 (없으면 비워 두세요)<input id="gAmt" type="number" min="0.1" step="any"></label>
+  <label>단위<input id="gUnit"></label>
+  <label>목표의 몇 배를 하면 아이템을 받을까요?<input id="gMul" type="number" min="1" step="0.1"></label>
+  <button id="set">저장</button>
+  <button id="del" class="ghost">이 계획 삭제</button>
+ </details>
+ <details>
+  <summary>체험 도구</summary>
+  <p>날짜를 하루 넘겨 연속 기록을 시험해 보세요. 기록 없이 넘기면 못 지킨 날이 됩니다.</p>
+  <button id="next">다음 날로 넘기기</button>
+  <button id="reset" class="ghost">모두 지우기</button>
+ </details>
+</main>
+<div id="big" hidden><img alt="확대한 사진"></div>
+<script>
+const KEY='streak-app-v2',OLD='streak-app-v1';
+const $=id=>document.getElementById(id);
+const mk=(o={})=>({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'러닝',amt:3,unit:'km',mul:2,log:{},...o});
+let s=null,pend=null;
+try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!s){
+ let o=null;try{o=JSON.parse(localStorage.getItem(OLD))}catch(e){}
+ const p=mk(o?{name:o.name,amt:o.amt,unit:o.unit,mul:o.mul,log:o.log||{}}:{});
+ s={plans:[p],cur:p.id,offset:(o&&o.offset)||0};
+}
+const P=()=>s.plans.find(p=>p.id===s.cur)||s.plans[0];
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){msg('이 브라우저에는 기록을 저장할 수 없어요.')}};
+const msg=t=>{$('msg').textContent=t||''};
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5+s.offset};
+const label=k=>new Date(k*864e5);
+const pk=(p,d)=>p.id+'|'+d;
+
+// 사진 저장소 (IndexedDB)
+const db=new Promise((res,rej)=>{try{const r=indexedDB.open('streak-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const tx=(m,f)=>db.then(d=>new Promise((res,rej)=>{const t=d.transaction('p',m),q=f(t.objectStore('p'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)}));
+const rng=pre=>IDBKeyRange.bound(pre,pre+'\uffff');
+const putP=(k,v)=>tx('readwrite',o=>o.put(v,k));
+const delP=k=>tx('readwrite',o=>o.delete(k));
+const getP=k=>tx('readonly',o=>o.get(k));
+const delAll=pre=>tx('readwrite',o=>pre?o.delete(rng(pre)):o.clear());
+const listP=pre=>tx('readonly',o=>o.getAllKeys(rng(pre)));
+function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};i.onerror=rej;i.src=u})}
+
+// 기록 전체를 처음부터 계산: 연속 일수와 아이템 개수
+function calc(p){
+ let streak=0,items=0,marks={},t=today();
+ const keys=Object.keys(p.log).map(Number);
+ if(keys.length)for(let k=Math.min(...keys);k<=t;k++){
+  const e=p.log[k];
+  if(e&&e.ok){streak++;if(e.bonus)items++;marks[k]='ok'}
+  else if(e||k<t){
+   if(items>0&&streak>0){items--;marks[k]='shield'}
+   else{streak=0;marks[k]='fail'}
+  }
+ }
+ return{streak,items,marks};
+}
+function render(){
+ const p=P(),{streak,items,marks}=calc(p),t=today(),e=p.log[t],d=label(t);
+ s.cur=p.id;
+ $('date').textContent=(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일';
+ $('items').textContent='🛡️ 보호 아이템 '+items;
+ $('chips').innerHTML='';
+ s.plans.forEach(q=>{
+  const b=document.createElement('button');
+  b.className='chip';b.setAttribute('aria-pressed',q.id===p.id);
+  b.textContent='🔥'+calc(q).streak+' '+q.name;
+  b.onclick=()=>{s.cur=q.id;pend=null;msg();keep();render()};
+  $('chips').append(b);
+ });
+ const add=document.createElement('button');
+ add.className='chip';add.textContent='＋ 계획 추가';add.setAttribute('aria-pressed',false);
+ add.onclick=()=>{const n=mk({name:'새 계획',amt:0,unit:''});s.plans.push(n);s.cur=n.id;pend=null;keep();render();$('setD').open=true;$('gName').select()};
+ $('chips').append(add);
+ $('num').textContent=streak;
+ $('num').className='n'+(streak?'':' off');
+ $('title').textContent=streak?'🔥 '+p.name+' '+streak+'일차 연속':p.name+', 오늘부터 1일차에 도전!';
+ $('week').innerHTML='';
+ for(let k=t-6;k<=t;k++){
+  const el=document.createElement('div'),m=marks[k];
+  el.className='day '+(m||'');
+  el.innerHTML='일월화수목금토'[label(k).getUTCDay()]+'<div class="dot">'+({ok:'✓',shield:'🛡',fail:'✕'}[m]||'')+'</div>';
+  $('week').append(el);
+ }
+ $('q').textContent='오늘 '+p.name+(p.amt>0?' '+p.amt+p.unit:'')+', 했나요?';
+ $('ask').hidden=!!e;$('amount').hidden=true;$('done').hidden=!e;
+ $('picName').textContent=pend?'사진 선택됨 ✓':'';
+ if(e)$('result').textContent=e.ok?(e.bonus?'초과 달성! 보호 아이템을 받았어요 🛡️':'오늘 계획을 지켰어요 🎉'):marks[t]==='shield'?'보호 아이템으로 연속 기록을 지켰어요':'내일 다시 1일차부터 시작해요';
+ $('pic2').hidden=!(e&&e.ok);
+ $('gName').value=p.name;$('gAmt').value=p.amt>0?p.amt:'';$('gUnit').value=p.unit;$('gMul').value=p.mul;
+ setBadge(Math.max(...s.plans.map(q=>calc(q).streak)));
+ paint();
+}
+async function paint(){
+ const p=P(),t=today();
+ $('thumb').hidden=true;
+ try{
+  if(p.log[t]&&p.log[t].ok){const v=await getP(pk(p,t));if(v&&P()===p){$('thumb').src=v;$('thumb').hidden=false}}
+  if($('galD').open){
+   const ks=(await listP(p.id+'|')).map(k=>+k.split('|')[1]).sort((a,b)=>b-a);
+   $('grid').innerHTML=ks.length?'':'<p>아직 사진이 없어요.</p>';
+   for(const k of ks){
+    const f=document.createElement('figure'),i=document.createElement('img'),d=label(k);
+    i.src=await getP(pk(p,k));i.alt=(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 사진';
+    i.onclick=()=>{$('big').firstChild.src=i.src;$('big').hidden=false};
+    f.append(i,(d.getUTCMonth()+1)+'/'+d.getUTCDate());$('grid').append(f);
+   }
+  }
+ }catch(e){}
+}
+async function record(entry){
+ const p=P(),t=today();
+ p.log[t]=entry;keep();msg();
+ if(entry.ok&&pend){try{await putP(pk(p,t),pend)}catch(e){msg('사진을 저장하지 못했어요.')}}
+ pend=null;render();
+}
+$('yes').onclick=()=>{
+ const p=P();
+ if(!(p.amt>0))return record({ok:true});
+ $('ask').hidden=true;$('amount').hidden=false;
+ $('val').value=p.amt;
+ $('hint').textContent=+(p.amt*p.mul).toFixed(2)+p.unit+' 이상이면 보호 아이템을 받아요';
+};
+$('save').onclick=()=>{
+ const p=P(),v=parseFloat($('val').value);
+ if(!(v>=p.amt)){render();msg('목표 '+p.amt+p.unit+'보다 적어요. 못 채웠다면 ‘아니오’를 눌러 주세요.');return}
+ record({ok:true,bonus:v>=p.amt*p.mul-1e-9});
+};
+$('no').onclick=()=>{pend=null;record({ok:false})};
+$('undo').onclick=()=>{const p=P();delete p.log[today()];keep();msg();delP(pk(p,today())).catch(()=>{});render()};
+$('pic1').onclick=$('pic2').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const p=P(),t=today();
+ try{
+  const v=await shrink(f);
+  if(p.log[t]){await putP(pk(p,t),v);msg('사진을 저장했어요.')}
+  else{pend=v;$('picName').textContent='사진 선택됨 ✓'}
+  paint();
+ }catch(err){msg('사진을 저장하지 못했어요.')}
+};
+$('galD').ontoggle=paint;
+$('big').onclick=()=>{$('big').hidden=true};
+$('set').onclick=()=>{
+ const p=P(),n=$('gName').value.trim(),a=$('gAmt').value===''?0:parseFloat($('gAmt').value),m=parseFloat($('gMul').value);
+ if(!n||!(a>=0)||!(m>=1)){msg('이름과 1 이상의 배수를 입력해 주세요. 수치는 비우거나 0보다 크게 적어 주세요.');return}
+ Object.assign(p,{name:n,amt:a,unit:$('gUnit').value.trim(),mul:m});
+ keep();render();msg('저장했어요.');
+};
+let armD=false;
+$('del').onclick=()=>{
+ if(s.plans.length<2){msg('계획이 하나뿐이라 삭제할 수 없어요.');return}
+ if(!armD){armD=true;$('del').textContent='한 번 더 누르면 기록과 사진이 지워져요';return}
+ armD=false;$('del').textContent='이 계획 삭제';
+ const p=P();delAll(p.id+'|').catch(()=>{});
+ s.plans=s.plans.filter(q=>q!==p);s.cur=s.plans[0].id;keep();render();
+};
+$('next').onclick=()=>{s.offset++;msg('하루가 지났어요.');keep();render()};
+let armR=false;
+$('reset').onclick=()=>{
+ if(!armR){armR=true;$('reset').textContent='한 번 더 누르면 지워져요';return}
+ armR=false;$('reset').textContent='모두 지우기';
+ const n=mk();s={plans:[n],cur:n.id,offset:0};pend=null;delAll().catch(()=>{});keep();render();
+};
+function setBadge(n){
+ try{if('setAppBadge' in navigator&&Notification.permission==='granted'){n>0?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}
+}
+function badgeButton(){
+ const ok='setAppBadge' in navigator&&'Notification' in window&&Notification.permission==='default'&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+ $('badge').hidden=!ok;
+}
+$('badge').onclick=async()=>{
+ try{await Notification.requestPermission()}catch(e){}
+ badgeButton();render();
+ msg(Notification.permission==='granted'?'이제 앱 아이콘에 가장 긴 연속 일수가 표시돼요.':'허용하지 않으면 숫자 배지를 쓸 수 없어요. 아이폰 설정에서 바꿀 수 있어요.');
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+badgeButton();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+keep();render();
+</script>
+</body>
+</html>
